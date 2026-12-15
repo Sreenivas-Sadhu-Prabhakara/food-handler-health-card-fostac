@@ -1,0 +1,6 @@
+{
+  "name": "food-handler-health-card-fostac",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "test": "node --test" }
+}

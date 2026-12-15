@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'none'; connect-src 'none'; object-src 'none'">
+  <title>Food-handler health card &amp; FoSTaC supervisor tracker · Open MSME</title>
+  <meta name="description" content="Track every food handler's medical-fitness record and health card, work out how many trained Food Safety Supervisors you need, and print a compliance board — entirely in your own browser, nothing uploaded.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="index,follow">
+  <meta property="og:title" content="Food-handler health card &amp; FoSTaC supervisor tracker · Open MSME">
+  <meta property="og:description" content="A local-only staff roster for food-handler health cards and FoSTaC supervisor certificates, with escalating renewal reminders and a printable compliance board.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/accent.css">
+  <link rel="stylesheet" href="assets/tool.css">
+  <script src="assets/theme-init.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">
+        <span class="dot"></span><b>Open MSME</b><span class="tag">health cards &amp; FoSTaC</span>
+      </a>
+      <span class="sp"></span>
+      <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+      <button class="themer" data-themer type="button">Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="eyebrow">Food &amp; beverage · India &amp; Philippines</div>
+        <h1>Food-handler health card &amp; FoSTaC supervisor tracker</h1>
+        <p class="lede">One roster for every food handler's medical-fitness record, health card and supervisor certificate — with the trained-supervisor ratio worked out live, escalating reminders before anything lapses, and a compliance board you can print for the inspector.</p>
+        <div class="who">
+          <span class="pill">Restaurants · caterers · cloud kitchens · processing units</span>
+          <span class="pill reg">FSSAI Schedule 4 · FoSTaC · LGU health certificate</span>
+          <span class="pill">Stays in this browser</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div id="top-warning" role="status" aria-live="polite"></div>
+
+      <!-- ============================================================ 1. the roster -->
+      <section class="card" id="step-roster">
+        <h2>1 · The roster</h2>
+        <p class="fine">Names and card references are held in this browser only. Nothing is uploaded, and this tool makes no network calls of any kind — the page's content-security policy blocks them. <a href="#privacy">What this tool deliberately does not store.</a></p>
+
+        <div class="row2">
+          <div class="field">
+            <label for="p-name">Name <span class="hint">as on the card</span></label>
+            <div class="inp"><input type="text" id="p-name" autocomplete="off" placeholder="e.g. R. Kumar"></div>
+          </div>
+          <div class="field">
+            <label for="p-hired">Hired / started on</label>
+            <div class="inp"><input type="date" id="p-hired"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label class="tick"><input type="checkbox" id="p-handles" checked> <span>Handles food (counts towards the supervisor ratio)</span></label>
+          <label class="tick"><input type="checkbox" id="p-sup"> <span>Trained Food Safety Supervisor (needs a FoSTaC certificate of their own)</span></label>
+        </div>
+        <div class="btnrow">
+          <button class="btn primary" id="add" type="button">Add to roster</button>
+        </div>
+        <p class="fine warn" id="add-error" hidden></p>
+
+        <h2 class="sec">People <span class="hint" id="roster-count"></span></h2>
+        <div id="roster"></div>
+      </section>
+
+      <!-- ====================================================== 2. supervisor ratio -->
+      <div class="cols calc">
+        <section class="card" id="step-ratio">
+          <h2>2 · Trained supervisor ratio</h2>
+          <div class="result-primary" id="ratio-card" data-status="none">
+            <div class="k" id="ratio-k">Supervisors required</div>
+            <div class="v" id="ratio-v">—</div>
+            <div class="sub" id="ratio-sub">Add people to the roster to work this out.</div>
+          </div>
+          <table class="breakdown">
+            <tbody>
+              <tr><td>Food handlers on the roster</td><td class="num" id="r-handlers">—</td></tr>
+              <tr><td>Handlers per supervisor <span class="hint">your figure</span></td><td class="num" id="r-ratio">—</td></tr>
+              <tr class="total"><td>Supervisors required</td><td class="num" id="r-required">—</td></tr>
+              <tr><td>Counted — FoSTaC certificate current</td><td class="num" id="r-trained">—</td></tr>
+              <tr><td>Marked supervisor, not counted</td><td class="num" id="r-lapsed">—</td></tr>
+              <tr class="total"><td>Shortfall</td><td class="num" id="r-shortfall">—</td></tr>
+            </tbody>
+          </table>
+          <div id="ratio-basis"></div>
+        </section>
+
+        <section class="card" id="step-summary">
+          <h2>Compliance summary</h2>
+          <div class="result-primary small" id="sum-card" data-status="none">
+            <div class="k" id="sum-k">Status</div>
+            <div class="v" id="sum-v">—</div>
+            <div class="sub" id="sum-sub"></div>
+          </div>
+          <table class="breakdown">
+            <tbody>
+              <tr><td>Current</td><td class="num" id="c-current">0</td></tr>
+              <tr><td>Inside the reminder window</td><td class="num" id="c-expiring">0</td></tr>
+              <tr><td class="bad-text">Expired</td><td class="num" id="c-expired">0</td></tr>
+              <tr><td class="bad-text">No expiry recorded</td><td class="num" id="c-noexpiry">0</td></tr>
+              <tr><td class="bad-text">Not recorded at all</td><td class="num" id="c-notrecorded">0</td></tr>
+              <tr><td class="bad-text">Date will not read</td><td class="num" id="c-baddate">0</td></tr>
+              <tr class="total"><td>Hired since the last review</td><td class="num" id="c-since">0</td></tr>
+            </tbody>
+          </table>
+          <div id="sum-blockers"></div>
+        </section>
+      </div>
+
+      <!-- ========================================================= 3. renewals due -->
+      <section class="card" id="step-renewals">
+        <h2>3 · Renewals — what to chase, in order</h2>
+        <p class="fine">Escalating reminders use <strong>this tool's own ladder</strong>, set in section 4. No regulator prescribes these windows — they are there to give you enough notice to get a renewal done where you are.</p>
+        <div id="queue"></div>
+      </section>
+
+      <!-- ============================================== 4. figures and what applies -->
+      <section class="card" id="step-settings">
+        <h2>4 · The figures this rests on</h2>
+        <p class="fine warn" id="unconfirmed-banner" hidden></p>
+
+        <div class="field">
+          <label for="market">Where you operate <span class="hint">sets which records are required</span></label>
+          <div class="inp"><select id="market">
+            <option value="IN">India — FSSAI</option>
+            <option value="PH">Philippines — LGU health office</option>
+            <option value="BOTH">Both</option>
+          </select></div>
+        </div>
+
+        <h2 class="sec">Records every food handler must hold</h2>
+        <div id="kinds"></div>
+
+        <h2 class="sec">Statutory figures <span class="hint">confirm each one against the current rule</span></h2>
+        <div id="figures"></div>
+
+        <h2 class="sec">Reminder ladder <span class="hint">this tool's own, not a legal deadline</span></h2>
+        <div class="row3" id="reminders"></div>
+
+        <h2 class="sec">Roster review</h2>
+        <div class="row2">
+          <div class="field">
+            <label for="last-review">Last time you reviewed the whole roster</label>
+            <div class="inp"><input type="date" id="last-review"></div>
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <div class="btnrow tight"><button class="btn ghost" id="review-now" type="button">Mark reviewed today</button></div>
+          </div>
+        </div>
+        <p class="fine" id="review-note"></p>
+      </section>
+
+      <!-- ======================================================== 5. the print board -->
+      <section class="card" id="step-board">
+        <h2>5 · Printable compliance board</h2>
+        <p class="fine warn" id="board-warning"></p>
+        <div class="btnrow">
+          <button class="btn primary" id="print-board" type="button">Print the board</button>
+          <button class="btn ghost" id="export-csv" type="button">Export CSV</button>
+          <button class="btn ghost" id="export-json" type="button">Back up roster (JSON)</button>
+          <label class="btn ghost filelabel" for="import-json">Restore from backup<input type="file" id="import-json" accept="application/json,.json" hidden></label>
+        </div>
+        <p class="fine" id="io-note"></p>
+        <div class="a4-scroll">
+          <div class="a4" id="board"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== prose -->
+      <section class="prose">
+        <h2>How it works</h2>
+        <p>Add every person who touches food. Against each one you record the <strong>minimum</strong> about their health paperwork: the date of the medical examination, the reference printed on the card or certificate, and the expiry date printed on it. That is all this tool holds — see <a href="#privacy">what it deliberately does not store</a>.</p>
+        <p>Each record then reads as one of five states, and the three bad ones are kept apart on purpose. <strong>Current</strong> and <strong>inside the reminder window</strong> mean the card is still good. <strong>Expired</strong> means the expiry date has passed, and it is reported as days <em>elapsed</em> — never as "0 days left". <strong>No expiry recorded</strong> means you captured the card but not its expiry: that is not the same as valid, and it blocks a clean summary. <strong>Not recorded</strong> means nothing at all has been captured — and <em>no card recorded is not "fit to work"</em>. It gets its own count, and no summary on this page can read clean while it is above zero.</p>
+        <p>The one figure this tool genuinely derives is the <strong>supervisor ratio</strong>: required supervisors = food handlers ÷ handlers-per-supervisor, <strong>rounded up</strong>. Twenty-five handlers at one per twenty-five needs one supervisor; twenty-six needs two. A person counts towards the trained total only while their <em>own</em> FoSTaC certificate is current — let a supervisor's certificate lapse and they stop counting, and the shortfall appears. The ratio itself is <strong>your parameter, not a constant in this code</strong>: it is pre-filled at 25 as a starting figure to check, and until you record a source and confirm it, every summary that rests on it is stamped DRAFT.</p>
+
+        <h2 id="privacy">What this tool deliberately does not store</h2>
+        <p>A worker's medical-fitness paperwork is health data about a named person — the most sensitive thing on this page. So the data model holds the <strong>fitness date, the card or certificate reference, and its expiry</strong>, and nothing else. It has no field for:</p>
+        <ul id="not-stored"></ul>
+        <p>That is a deliberate decision, not an oversight: a roster needs to know <em>whether</em> a worker has a current fitness record, never <em>what the doctor found</em>. If you need the clinical detail, it belongs with the examining doctor, not in a browser.</p>
+        <p><strong>Who can read this data:</strong> anyone who can unlock this computer and open this browser profile. The roster is kept in this browser's <code>localStorage</code> for this site only — it is not encrypted, not password-protected, and not sent anywhere. It is <em>not</em> visible to other browsers, other profiles, other devices, this site's host, or to us. Treat the device the way you would treat the paper file: lock it, and clear the roster from section 5 before handing the machine on. Exported files carry no worker names in the <em>filename</em>, so a CSV sitting in a downloads folder does not announce whose records it holds — but the file's contents do, so keep it where you keep the paper.</p>
+
+        <h2>The named rules behind it</h2>
+        <div id="rule-table"></div>
+
+        <h2>Related Open MSME tools</h2>
+        <ul>
+          <li><a href="https://sreenivas-sadhu-prabhakara.github.io/fssai-licence-tier-display-kit/">FSSAI licence tier &amp; display kit</a> — which licence tier your business falls in, and the licence board you must display.</li>
+          <li><a href="https://sreenivas-sadhu-prabhakara.github.io/pd-856-sanitary-permit-food/">PD 856 sanitary permit tracker</a> — the Philippine sanitary permit side of the same inspection.</li>
+          <li><a href="https://sreenivas-sadhu-prabhakara.github.io/haccp-plan-ccp-monitoring-logbook/">HACCP plan &amp; CCP monitoring logbook</a> — the append-only monitoring log that sits beside this roster.</li>
+          <li><a href="https://sreenivas-sadhu-prabhakara.github.io/food-permit-license-renewal-tracker/">Food permit &amp; licence renewal tracker</a> — the licences of the business itself, rather than its people.</li>
+        </ul>
+
+        <details class="assumptions">
+          <summary>Assumptions, and what is not asserted here</summary>
+          <p><strong>FSSAI Schedule 4</strong> (of the Food Safety and Standards (Licensing and Registration of Food Businesses) Regulations, 2011), <strong>FoSTaC</strong> and the <strong>LGU food-handler health certificate</strong> are real, and are named here. What this tool does <em>not</em> state from memory: how often a medical examination must be repeated, what inoculation is required, how long a health certificate or a FoSTaC certificate is valid, what either costs, or what the penalty is for lapsing. Every one of those is either read off the document in front of you or entered as a parameter in section 4.</p>
+          <p>The <strong>handlers-per-supervisor ratio is pre-filled at 25</strong> because that is the figure commonly cited for FoSTaC, and it is a starting figure to check — not a statement by this tool that 25 is the current requirement for your kind or size of business. It ships unconfirmed and stamps the summary DRAFT until you record where you checked it.</p>
+          <p>A card is treated as <strong>valid through the day printed on it</strong>, so a card expiring today still reads as valid, with zero days left. Confirm that reading with the office that issued it.</p>
+          <p>A person who both supervises and handles food counts in <strong>both</strong> the handler total and the trained-supervisor total. Untick "handles food" for a supervisor who does not work on the line.</p>
+          <p>Dates are compared in UTC on whole calendar days, so the day count does not drift between IST and PHT.</p>
+          <p>This roster is a <strong>working record, not a statutory register</strong>: entries can be edited and deleted, there is no hash chain, and this tool does not claim to be tamper-evident. For an append-only monitoring log, use the HACCP logbook linked above.</p>
+          <p>The printable board uses <strong>this tool's own layout</strong>. No prescribed layout for a food-handler compliance board was available to this tool, so none is imitated and none is implied.</p>
+        </details>
+
+        <div class="note" id="closing-note"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>Open MSME · open-source tool for MSMEs in India &amp; the Philippines · MIT</span>
+      <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+    </div>
+  </footer>
+
+  <script src="assets/ui.js"></script>
+  <script src="assets/params.js"></script>
+  <script src="assets/roster.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
